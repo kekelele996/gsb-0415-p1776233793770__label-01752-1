@@ -114,7 +114,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getPetDetail } from '../api/pet'
@@ -152,13 +152,55 @@ const onImgError = (e) => {
   e.target.src = placeholderImg
 }
 
+// 监听表单变化，自动保存
+watch(applyForm, () => {
+  if (showApplyDialog.value) {
+    saveApplyForm()
+  }
+}, { deep: true })
+
 const openApplyDialog = () => {
   if (!userStore.isLoggedIn) {
     ElMessage.warning('请先登录后再提交领养申请')
     router.push({ path: '/login', query: { redirect: route.fullPath } })
     return
   }
+  // 打开弹窗时恢复表单数据
+  restoreApplyForm()
   showApplyDialog.value = true
+}
+
+// 监听弹窗关闭，清除表单数据
+watch(showApplyDialog, (newVal) => {
+  if (!newVal) {
+    // 重置表单
+    applyForm.value = { reason: '', experience: '', housingType: '' }
+    clearApplyForm()
+  }
+})
+
+// 保存表单数据到localStorage
+const saveApplyForm = () => {
+  localStorage.setItem(`apply_form_${route.params.id}`, JSON.stringify(applyForm.value))
+}
+
+// 从localStorage恢复表单数据
+const restoreApplyForm = () => {
+  const saved = localStorage.getItem(`apply_form_${route.params.id}`)
+  if (saved) {
+    try {
+      applyForm.value = JSON.parse(saved)
+      return true
+    } catch (e) {
+      console.error('恢复表单数据失败', e)
+    }
+  }
+  return false
+}
+
+// 清除保存的表单数据
+const clearApplyForm = () => {
+  localStorage.removeItem(`apply_form_${route.params.id}`)
 }
 
 const handleApply = async () => {
@@ -169,6 +211,7 @@ const handleApply = async () => {
     await applyAdoption({ petId: pet.value.id, ...applyForm.value })
     ElMessage({ type: 'success', message: '🎉 领养申请提交成功，请耐心等待审核', duration: 3000 })
     showApplyDialog.value = false
+    clearApplyForm() // 提交成功后清除表单缓存
     router.push('/applications')
   } finally {
     applyLoading.value = false
@@ -180,6 +223,10 @@ onMounted(async () => {
   try {
     const res = await getPetDetail(route.params.id)
     pet.value = res.data
+    // 如果有保存的表单数据，自动打开申请弹窗
+    if (restoreApplyForm() && userStore.isLoggedIn) {
+      showApplyDialog.value = true
+    }
   } finally {
     loading.value = false
   }
