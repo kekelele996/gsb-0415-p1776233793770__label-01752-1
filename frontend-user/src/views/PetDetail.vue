@@ -79,6 +79,7 @@
       width="540px"
       :close-on-click-modal="false"
       destroy-on-close
+      @close="closeApplyDialog"
     >
       <div class="apply-pet-preview" v-if="pet">
         <img :src="pet.imageUrl" :alt="pet.name" @error="onImgError" />
@@ -104,7 +105,7 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button round @click="showApplyDialog = false">取消</el-button>
+        <el-button round @click="closeApplyDialog">取消</el-button>
         <el-button type="primary" round :loading="applyLoading" @click="handleApply">
           {{ applyLoading ? '提交中...' : '提交申请' }}
         </el-button>
@@ -161,6 +162,11 @@ const openApplyDialog = () => {
   showApplyDialog.value = true
 }
 
+const closeApplyDialog = () => {
+  showApplyDialog.value = false
+  localStorage.removeItem('petApplyForm_' + route.params.id)
+}
+
 const handleApply = async () => {
   const valid = await applyFormRef.value?.validate().catch(() => false)
   if (!valid) return
@@ -169,7 +175,13 @@ const handleApply = async () => {
     await applyAdoption({ petId: pet.value.id, ...applyForm.value })
     ElMessage({ type: 'success', message: '🎉 领养申请提交成功，请耐心等待审核', duration: 3000 })
     showApplyDialog.value = false
+    localStorage.removeItem('petApplyForm_' + route.params.id)
     router.push('/applications')
+  } catch (error) {
+    if (error && error.code === 401) {
+      localStorage.setItem('petApplyForm_' + route.params.id, JSON.stringify(applyForm.value))
+    }
+    throw error
   } finally {
     applyLoading.value = false
   }
@@ -180,6 +192,13 @@ onMounted(async () => {
   try {
     const res = await getPetDetail(route.params.id)
     pet.value = res.data
+    
+    const savedForm = localStorage.getItem('petApplyForm_' + route.params.id)
+    if (savedForm && userStore.isLoggedIn) {
+      applyForm.value = JSON.parse(savedForm)
+      showApplyDialog.value = true
+      ElMessage.info('已恢复您之前填写的申请内容')
+    }
   } finally {
     loading.value = false
   }
