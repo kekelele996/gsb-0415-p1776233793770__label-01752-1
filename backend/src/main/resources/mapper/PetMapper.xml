@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petadoption.mapper.PetMapper">
+
+    <resultMap id="petMap" type="Pet">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="breed" column="breed"/>
+        <result property="age" column="age"/>
+        <result property="gender" column="gender"/>
+        <result property="size" column="size"/>
+        <result property="healthStatus" column="health_status"/>
+        <result property="personality" column="personality"/>
+        <result property="description" column="description"/>
+        <result property="imageUrl" column="image_url"/>
+        <result property="status" column="status"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="queryCondition">
+        <where>
+            status = 'available'
+            <if test="breed != null and breed != ''">
+                AND breed = #{breed}
+            </if>
+            <if test="minAge != null">
+                AND age &gt;= #{minAge}
+            </if>
+            <if test="maxAge != null">
+                AND age &lt;= #{maxAge}
+            </if>
+            <if test="gender != null and gender != ''">
+                AND gender = #{gender}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (name LIKE CONCAT('%', #{keyword}, '%') OR breed LIKE CONCAT('%', #{keyword}, '%') OR description LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </sql>
+
+    <select id="findByCondition" resultMap="petMap">
+        SELECT * FROM pet
+        <include refid="queryCondition"/>
+        ORDER BY create_time DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countByCondition" resultType="long">
+        SELECT COUNT(*) FROM pet
+        <include refid="queryCondition"/>
+    </select>
+
+    <select id="findById" resultMap="petMap">
+        SELECT * FROM pet WHERE id = #{id}
+    </select>
+
+    <select id="findAllBreeds" resultType="string">
+        SELECT DISTINCT breed FROM pet WHERE status = 'available' ORDER BY breed
+    </select>
+
+    <update id="updateStatus">
+        UPDATE pet SET status = #{status}, update_time = NOW() WHERE id = #{id}
+    </update>
+</mapper>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" fill="none">
+  <rect width="640" height="480" fill="#f5f5f5"/>
+  <g transform="translate(240,160)" fill="#d4d4d4">
+    <circle cx="50" cy="30" r="22"/>
+    <circle cx="110" cy="30" r="22"/>
+    <ellipse cx="80" cy="100" rx="60" ry="50"/>
+    <circle cx="60" cy="90" r="8" fill="#fff"/>
+    <circle cx="100" cy="90" r="8" fill="#fff"/>
+    <ellipse cx="80" cy="108" rx="10" ry="6" fill="#c0c0c0"/>
+  </g>
+  <text x="320" y="320" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#b0b0b0">图片加载失败</text>
+</svg>
