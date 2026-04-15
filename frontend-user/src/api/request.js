@@ -16,6 +16,8 @@ request.interceptors.response.use(
     }
     if (res.code === 401) {
       ElMessage.warning('请先登录')
+      // 保存当前路径到localStorage，用于登录后跳转
+      localStorage.setItem('login_redirect', window.location.pathname + window.location.search)
       router.push('/login')
       return Promise.reject(new Error(res.message))
     }

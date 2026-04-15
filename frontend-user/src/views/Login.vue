@@ -84,7 +84,11 @@ const handleLogin = async () => {
     const res = await login(form.value)
     userStore.setUser(res.data)
     ElMessage({ type: 'success', message: `欢迎回来，${res.data.nickname}`, duration: 2500 })
-    router.push(route.query.redirect || '/')
+    // 优先使用查询参数中的redirect，其次使用localStorage中保存的redirect
+    const redirect = route.query.redirect || localStorage.getItem('login_redirect') || '/'
+    // 清除localStorage中的redirect
+    localStorage.removeItem('login_redirect')
+    router.push(redirect)
   } finally {
     loading.value = false
   }
