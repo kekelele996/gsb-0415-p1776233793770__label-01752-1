@@ -134,6 +134,8 @@ const applyFormRef = ref(null)
 const statusMap = { available: '可领养', pending: '审核中', adopted: '已领养' }
 const sizeMap = { small: '小型', medium: '中型', large: '大型' }
 
+const STORAGE_KEY = `pet_apply_form_${route.params.id}`
+
 const applyForm = ref({ reason: '', experience: '', housingType: '' })
 const applyRules = {
   reason: [{ required: true, message: '请填写领养理由', trigger: 'blur' }],
@@ -152,12 +154,33 @@ const onImgError = (e) => {
   e.target.src = placeholderImg
 }
 
+const saveApplyForm = () => {
+  sessionStorage.setItem(STORAGE_KEY, JSON.stringify(applyForm.value))
+}
+
+const restoreApplyForm = () => {
+  const saved = sessionStorage.getItem(STORAGE_KEY)
+  if (saved) {
+    try {
+      const data = JSON.parse(saved)
+      applyForm.value = data
+      sessionStorage.removeItem(STORAGE_KEY)
+      return true
+    } catch (e) {
+      sessionStorage.removeItem(STORAGE_KEY)
+    }
+  }
+  return false
+}
+
 const openApplyDialog = () => {
   if (!userStore.isLoggedIn) {
+    saveApplyForm()
     ElMessage.warning('请先登录后再提交领养申请')
     router.push({ path: '/login', query: { redirect: route.fullPath } })
     return
   }
+  applyForm.value = { reason: '', experience: '', housingType: '' }
   showApplyDialog.value = true
 }
 
@@ -170,6 +193,11 @@ const handleApply = async () => {
     ElMessage({ type: 'success', message: '🎉 领养申请提交成功，请耐心等待审核', duration: 3000 })
     showApplyDialog.value = false
     router.push('/applications')
+  } catch (error) {
+    if (error.code === 401) {
+      saveApplyForm()
+    }
+    throw error
   } finally {
     applyLoading.value = false
   }
@@ -180,6 +208,12 @@ onMounted(async () => {
   try {
     const res = await getPetDetail(route.params.id)
     pet.value = res.data
+    
+    const hasSavedForm = restoreApplyForm()
+    if (hasSavedForm && userStore.isLoggedIn) {
+      showApplyDialog.value = true
+      ElMessage.info('已恢复您之前填写的申请内容')
+    }
   } finally {
     loading.value = false
   }

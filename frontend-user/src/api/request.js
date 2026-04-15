@@ -15,12 +15,17 @@ request.interceptors.response.use(
       return res
     }
     if (res.code === 401) {
-      ElMessage.warning('请先登录')
-      router.push('/login')
-      return Promise.reject(new Error(res.message))
+      ElMessage.warning('登录已过期，请重新登录')
+      const currentPath = router.currentRoute.value.fullPath
+      router.push({ path: '/login', query: { redirect: currentPath } })
+      const error = new Error(res.message)
+      error.code = 401
+      return Promise.reject(error)
     }
     ElMessage.error(res.message || '请求失败')
-    return Promise.reject(new Error(res.message))
+    const error = new Error(res.message)
+    error.code = res.code
+    return Promise.reject(error)
   },
   (error) => {
     ElMessage.error('网络异常，请稍后重试')
